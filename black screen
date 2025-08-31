@@ -1,0 +1,88 @@
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local player = game.Players.LocalPlayer
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.IgnoreGuiInset = true
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Frame nền đen (ẩn ban đầu)
+local blackFrame = Instance.new("Frame")
+blackFrame.Size = UDim2.new(1, 0, 1, 0)
+blackFrame.BackgroundColor3 = Color3.new(0,0,0)
+blackFrame.Visible = false
+blackFrame.ZIndex = 0
+blackFrame.Parent = screenGui
+
+-- Container kéo (to hơn để dễ chạm)
+local dragFrame = Instance.new("Frame")
+dragFrame.Size = UDim2.new(0, 150, 0, 80)   -- vùng kéo lớn
+dragFrame.Position = UDim2.new(0.8, 0, 0.1, 0)
+dragFrame.BackgroundTransparency = 1
+dragFrame.Active = true
+dragFrame.Parent = screenGui
+
+-- Nút toggle nhỏ nằm giữa
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 80, 0, 35)
+button.Position = UDim2.new(0.5, -40, 0.5, -17)
+button.BackgroundColor3 = Color3.fromRGB(40,120,40)
+button.TextColor3 = Color3.new(1,1,1)
+button.Text = "ON"
+button.Font = Enum.Font.SourceSansBold
+button.TextSize = 18
+button.ZIndex = 1
+button.Parent = dragFrame
+
+-- Trạng thái render
+local renderingEnabled = true
+local function toggleRendering()
+    renderingEnabled = not renderingEnabled
+    RunService:Set3dRenderingEnabled(renderingEnabled)
+    if renderingEnabled then
+        button.Text = "ON"
+        button.BackgroundColor3 = Color3.fromRGB(40,120,40)
+        blackFrame.Visible = false
+    else
+        button.Text = "OFF"
+        button.BackgroundColor3 = Color3.fromRGB(120,40,40)
+        blackFrame.Visible = true
+    end
+end
+button.MouseButton1Click:Connect(toggleRendering)
+
+-- Drag mượt
+local dragging = false
+local dragStart, startPos
+
+local function updateDrag(input)
+    local delta = input.Position - dragStart
+    dragFrame.Position = UDim2.new(
+        startPos.X.Scale, startPos.X.Offset + delta.X,
+        startPos.Y.Scale, startPos.Y.Offset + delta.Y
+    )
+end
+
+dragFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = dragFrame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement 
+    or input.UserInputType == Enum.UserInputType.Touch) then
+        updateDrag(input)
+    end
+end)
